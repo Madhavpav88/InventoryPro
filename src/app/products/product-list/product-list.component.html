@@ -1,0 +1,143 @@
+<section class="page product-page">
+  <div class="panel product-panel">
+    <div class="table-toolbar product-toolbar">
+      <div class="product-title">
+        <span class="product-title-icon"><i class="bi bi-box-seam"></i></span>
+        <h1>Products</h1>
+      </div>
+      <div class="toolbar-left">
+        <select class="form-select category-filter" aria-label="Filter by category" [ngModel]="state.category()" (ngModelChange)="state.category.set($event)">
+          <option value="">All categories</option>
+          @for (c of categories; track c) { <option [value]="c">{{ c }}</option> }
+        </select>
+        <select class="form-select status-filter" aria-label="Filter by stock status" [ngModel]="state.status()" (ngModelChange)="state.status.set($event)">
+          <option value="">All stock statuses</option>
+          @for (s of statuses; track s) { <option [value]="s">{{ s }}</option> }
+        </select>
+        <div class="search-field product-search">
+          <input class="form-control" type="search" placeholder="Search..." aria-label="Search products"
+                 [ngModel]="state.search()" (ngModelChange)="state.search.set($event)" (keydown.enter)="applySearch()" />
+          <i class="bi bi-search"></i>
+        </div>
+        @if (state.hasFilters) {
+          <button type="button" class="btn-link-plain" (click)="state.clearFilters()">Clear filters</button>
+        }
+      </div>
+
+      <div class="toolbar-actions" role="toolbar" aria-label="Product actions">
+        <span class="tip" data-tip="Add product">
+          <button type="button" class="icon-btn primary" aria-label="Add product" (click)="addProduct()"><i class="bi bi-plus-lg"></i></button>
+        </span>
+        <span class="tip" [attr.data-tip]="selected().size === 1 ? 'Edit product' : 'Edit product (select one row)'">
+          <button type="button" class="icon-btn" aria-label="Edit selected product" [disabled]="selected().size !== 1" (click)="editSelected()"><i class="bi bi-pencil-square"></i></button>
+        </span>
+        <span class="tip" [attr.data-tip]="selected().size ? 'Delete selected' : 'Delete product (select a row)'">
+          <button type="button" class="icon-btn danger" aria-label="Delete selected products" [disabled]="!selected().size || deleting()" (click)="deleteSelected()"><i class="bi bi-trash3"></i></button>
+        </span>
+        <span class="tip" data-tip="Apply search">
+          <button type="button" class="icon-btn search-action" aria-label="Apply search" (click)="applySearch()"><i class="bi bi-search"></i></button>
+        </span>
+        <div class="export-host">
+          <span class="tip tip-right" data-tip="Export options">
+            <button type="button" class="icon-btn export-action" aria-label="Export options" aria-haspopup="menu" [attr.aria-expanded]="exportMenuOpen()" aria-controls="product-export-menu" (click)="toggleExportMenu()"><i class="bi bi-gear-fill"></i></button>
+          </span>
+          @if (exportMenuOpen()) {
+            <div class="export-menu" id="product-export-menu" role="menu" aria-label="Export products">
+              <button type="button" role="menuitem" [disabled]="exporting() !== null" (click)="export('excel')"><i class="bi bi-file-earmark-excel"></i>Export to Excel</button>
+              <button type="button" role="menuitem" [disabled]="exporting() !== null" (click)="export('pdf')"><i class="bi bi-file-earmark-pdf"></i>Export to PDF</button>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="table-scroll">
+      @if (products.loading()) {
+        <div class="empty-state" role="status"><i class="bi bi-arrow-repeat"></i><h3>Loading products</h3></div>
+      } @else {
+        @if (products.loadError(); as error) {
+          <div class="empty-state" role="alert">
+            <i class="bi bi-exclamation-circle"></i>
+            <h3>Products are unavailable</h3>
+            <p>{{ error }}</p>
+            <button type="button" class="btn btn-outline" (click)="reloadProducts()">Try again</button>
+          </div>
+        } @else {
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th class="col-check">
+              <input type="checkbox" class="check" aria-label="Select all products on this page"
+                     [checked]="allOnPageSelected()" [indeterminate]="someOnPageSelected() && !allOnPageSelected()" (change)="toggleAllOnPage()" />
+            </th>
+            @for (c of columns; track c.key) {
+              <th [class.num]="c.num" [attr.aria-sort]="ariaSort(c.key)">
+                <button type="button" class="sort-btn" [class.active]="state.sortKey() === c.key" (click)="sortBy(c.key)">
+                  {{ c.label }}
+                  <i class="bi" [class]="state.sortKey() === c.key ? (state.sortDir() === 'asc' ? 'bi-caret-up-fill' : 'bi-caret-down-fill') : 'bi-chevron-expand'"></i>
+                </button>
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of pageRows(); track p.id) {
+            <tr [class.selected]="isSelected(p.id)" [class.flash]="highlightId() === p.id" (click)="toggle(p.id)">
+              <td class="col-check" (click)="$event.stopPropagation()">
+                <input type="checkbox" class="check" [attr.aria-label]="'Select ' + p.name" [checked]="isSelected(p.id)" (change)="toggle(p.id)" />
+              </td>
+              <td class="muted">{{ formatId(p.id) }}</td>
+              <td><a class="link" [routerLink]="['/products', p.id]" (click)="$event.stopPropagation()">{{ p.name }}</a></td>
+              <td class="sku">{{ p.sku }}</td>
+              <td>{{ p.category }}</td>
+              <td class="col-desc" [title]="p.description">{{ p.description || '-' }}</td>
+              <td class="num">{{ p.price | currency }}</td>
+              <td class="num">{{ p.quantity | number }}</td>
+              <td><app-stock-badge [status]="statusOf(p)" /></td>
+              <td class="muted">{{ p.createdAt | date: 'dd MMM yyyy' }}</td>
+              <td class="muted">{{ p.updatedAt | date: 'dd MMM yyyy' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      @if (!total()) {
+        <div class="empty-state">
+          <i class="bi bi-inbox"></i>
+          @if (state.hasFilters) {
+            <h3>No products match your filters</h3>
+            <p>Try a different search term or clear the filters.</p>
+            <button type="button" class="btn btn-outline" (click)="state.clearFilters()">Clear filters</button>
+          } @else {
+            <h3>No products yet</h3>
+            <p>Add your first product to start tracking inventory.</p>
+            <button type="button" class="btn btn-primary" (click)="addProduct()">Add product</button>
+          }
+        </div>
+      }
+      }
+      }
+    </div>
+
+    <div class="table-footer">
+      <span aria-live="polite">Showing {{ rangeStart() }}-{{ rangeEnd() }} of {{ total() }} records</span>
+      @if (selected().size) { <span>{{ selected().size }} selected</span> }
+      <span class="spacer"></span>
+      <label class="per-page">Items per page
+        <select class="form-select form-select-sm" [ngModel]="state.pageSize()" (ngModelChange)="setPageSize($event)">
+          @for (s of pageSizes; track s) { <option [ngValue]="s">{{ s }}</option> }
+        </select>
+      </label>
+      <nav class="pager" aria-label="Pagination">
+        <button type="button" aria-label="First page" [disabled]="currentPage() === 1" (click)="goTo(1)"><i class="bi bi-chevron-double-left"></i></button>
+        <button type="button" aria-label="Previous page" [disabled]="currentPage() === 1" (click)="goTo(currentPage() - 1)"><i class="bi bi-chevron-left"></i></button>
+        @for (p of pages(); track $index) {
+          @if (p === '…') { <span class="gap">…</span> }
+          @else { <button type="button" [class.active]="p === currentPage()" [attr.aria-current]="p === currentPage() ? 'page' : null" (click)="goTo(+p)">{{ p }}</button> }
+        }
+        <button type="button" aria-label="Next page" [disabled]="currentPage() === totalPages()" (click)="goTo(currentPage() + 1)"><i class="bi bi-chevron-right"></i></button>
+        <button type="button" aria-label="Last page" [disabled]="currentPage() === totalPages()" (click)="goTo(totalPages())"><i class="bi bi-chevron-double-right"></i></button>
+      </nav>
+    </div>
+  </div>
+</section>

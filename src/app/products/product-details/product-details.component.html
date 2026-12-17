@@ -1,0 +1,48 @@
+@if (loading()) {
+  <section class="page"><div class="panel panel-pad" role="status">Loading product details...</div></section>
+} @else {
+  @if (loadError(); as error) {
+    <section class="page">
+      <div class="panel panel-pad" role="alert">
+        <p>{{ error }}</p>
+        <button type="button" class="btn btn-outline" (click)="retry()">Try again</button>
+      </div>
+    </section>
+  } @else {
+    @if (product; as p) {
+      <section class="page">
+        <app-breadcrumb [items]="crumbs" />
+        <header class="page-head">
+          <span class="page-icon"><i class="bi bi-box-seam"></i></span>
+          <div class="flex-grow-1">
+            <h1>{{ p.name }}</h1>
+            <p>{{ formatId(p.id) }} &nbsp;|&nbsp; {{ p.sku }}</p>
+          </div>
+          <a class="btn btn-primary" [routerLink]="['/products', p.id, 'edit']"><i class="bi bi-pencil-square"></i>Edit Product</a>
+          <a class="btn btn-outline" routerLink="/products">Back to Products</a>
+        </header>
+
+        <div class="panel panel-pad" style="max-width: 880px">
+          <h2 class="panel-title">General</h2>
+          <dl class="detail-grid mb-4">
+            <div><dt>Product ID</dt><dd>{{ formatId(p.id) }}</dd></div>
+            <div><dt>SKU</dt><dd>{{ p.sku }}</dd></div>
+            <div><dt>Category</dt><dd>{{ p.category }}</dd></div>
+            <div><dt>Created Date</dt><dd>{{ p.createdAt | date: 'dd MMM yyyy' }}</dd></div>
+            <div><dt>Updated Date</dt><dd>{{ p.updatedAt | date: 'dd MMM yyyy' }}</dd></div>
+            <div class="full"><dt>Description</dt><dd>{{ p.description || 'No description provided.' }}</dd></div>
+          </dl>
+
+          <h2 class="panel-title">Pricing and stock</h2>
+          <dl class="detail-grid">
+            <div><dt>Price</dt><dd>{{ p.price | currency }}</dd></div>
+            <div><dt>Quantity in stock</dt><dd>{{ p.quantity | number }}</dd></div>
+            <div><dt>Minimum stock level</dt><dd>{{ p.minStock | number }}</dd></div>
+            <div><dt>Stock status</dt><dd><app-stock-badge [status]="statusOf(p)" /></dd></div>
+            <div><dt>Inventory value</dt><dd>{{ p.price * p.quantity | currency }}</dd></div>
+          </dl>
+        </div>
+      </section>
+    }
+  }
+}

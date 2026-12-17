@@ -1,0 +1,40 @@
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-brand"><span class="brand-mark"><i class="bi bi-box-seam-fill"></i></span>InventoryPro</div>
+    <h1>Log in</h1>
+    <p class="lead">Sign in to manage your inventory.</p>
+
+    @if (error()) { <div class="auth-error" role="alert">{{ error() }}</div> }
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="field">
+        <label class="form-label" for="email">Email</label>
+        <input id="email" type="email" class="form-control" formControlName="email" autocomplete="email" placeholder="you@company.com" [class.is-invalid]="invalid('email')" />
+        @if (invalid('email')) {
+          <div class="field-error">{{ form.controls.email.hasError('required') ? 'Enter your email address.' : 'Enter a valid email address.' }}</div>
+        }
+      </div>
+
+      <div class="field">
+        <label class="form-label" for="password">Password</label>
+        <div class="pw-field">
+          <input id="password" class="form-control" formControlName="password" autocomplete="current-password" [type]="showPassword() ? 'text' : 'password'" [class.is-invalid]="invalid('password')" />
+          <button type="button" [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'" (click)="showPassword.set(!showPassword())">
+            <i class="bi" [class]="showPassword() ? 'bi-eye-slash' : 'bi-eye'"></i>
+          </button>
+        </div>
+        @if (invalid('password')) {
+          <div class="field-error">{{ form.controls.password.hasError('required') ? 'Enter your password.' : 'Password must be at least 8 characters.' }}</div>
+        }
+      </div>
+
+      <label class="d-flex align-items-center gap-2 mb-3" for="remember">
+        <input id="remember" type="checkbox" class="check" formControlName="remember" /> Remember me
+      </label>
+
+      <button type="submit" class="btn btn-primary btn-block" [disabled]="loading()">{{ loading() ? 'Signing in...' : 'Log in' }}</button>
+    </form>
+
+    <p class="auth-alt">New to InventoryPro? <a routerLink="/signup">Create an account</a></p>
+  </div>
+</div>

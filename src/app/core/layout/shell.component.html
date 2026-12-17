@@ -1,0 +1,87 @@
+<div class="app-shell" [class.collapsed]="collapsed()">
+  <header class="topbar">
+    <button type="button" class="nav-toggle" aria-label="Toggle navigation" [attr.aria-expanded]="!collapsed()" (click)="toggleSidebar()">
+      <i class="bi bi-list"></i>
+    </button>
+    <a class="brand" routerLink="/products" aria-label="InventoryPro home">
+      <span class="brand-mark"><i class="bi bi-box-seam-fill"></i></span>
+      <span class="brand-name">InventoryPro</span>
+    </a>
+    <span class="topbar-divider brand-divider"></span>
+    <div class="workspace-identity">
+      <span class="identity-avatar">{{ auth.initials() }}</span>
+      <strong>{{ auth.user()?.name }}</strong>
+    </div>
+
+    <div class="topbar-right">
+      <a class="topbar-shortcut" routerLink="/dashboard" (click)="expandedSection.set('system')" aria-label="Dashboard" title="Dashboard"><i class="bi bi-speedometer2"></i></a>
+      <span class="topbar-divider"></span>
+      <div class="menu-host">
+        <button type="button" class="topbar-shortcut bell" aria-label="Stock notifications" aria-haspopup="true" [attr.aria-expanded]="menu() === 'notifications'" (click)="toggleMenu('notifications', $event)">
+          <i class="bi bi-bell"></i>
+          @if (alerts().length) { <span class="badge-dot">{{ alerts().length }}</span> }
+        </button>
+        @if (menu() === 'notifications') {
+          <div class="dropdown-panel notif" role="menu">
+            <div class="dropdown-head">Stock alerts</div>
+            @for (a of alerts().slice(0, 6); track a.p.id) {
+              <a class="notif-row" role="menuitem" [routerLink]="['/products', a.p.id]" (click)="menu.set(null)">
+                <i class="bi" [class]="a.status === 'Out of Stock' ? 'bi-x-circle-fill out' : 'bi-exclamation-circle-fill low'"></i>
+                <span><strong>{{ a.p.name }}</strong><small>{{ a.status }} - {{ a.p.quantity }} left (minimum {{ a.p.minStock }})</small></span>
+              </a>
+            } @empty {
+              <div class="dropdown-empty">All products are sufficiently stocked.</div>
+            }
+            @if (alerts().length > 6) { <div class="dropdown-foot">{{ alerts().length - 6 }} more products need attention</div> }
+          </div>
+        }
+      </div>
+      <span class="topbar-divider"></span>
+      <div class="menu-host">
+        <button type="button" class="user-btn" aria-label="Account menu" aria-haspopup="true" [attr.aria-expanded]="menu() === 'user'" (click)="toggleMenu('user', $event)">
+          <span class="avatar">{{ auth.initials() }}</span>
+          <i class="bi bi-chevron-down"></i>
+        </button>
+        @if (menu() === 'user') {
+          <div class="dropdown-panel user" role="menu">
+            <div class="account-heading"><strong>{{ auth.user()?.name }}</strong><small>{{ auth.user()?.email }}</small></div>
+            <a role="menuitem" routerLink="/profile" (click)="menu.set(null)"><i class="bi bi-person"></i>My Profile</a>
+            <hr />
+            <button type="button" role="menuitem" (click)="logout()"><i class="bi bi-box-arrow-left"></i>Logout</button>
+          </div>
+        }
+      </div>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="sidebar" aria-label="Main navigation">
+      <nav class="side-nav">
+        <button type="button" class="nav-section" [class.group-active]="expandedSection() === 'system'" [attr.aria-expanded]="expandedSection() === 'system'" (click)="toggleSection('system')">
+          <i class="bi bi-sliders"></i><span class="label">System</span><i class="bi bi-chevron-right section-chevron"></i>
+        </button>
+        @if (expandedSection() === 'system') {
+          <a class="nav-item" routerLink="/dashboard" (click)="expandedSection.set('system')" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" title="Dashboard">
+            <i class="bi bi-grid-1x2"></i><span class="label">Dashboard</span>
+          </a>
+        }
+
+        <button type="button" class="nav-section" [class.group-active]="isProductsPage()" [attr.aria-expanded]="expandedSection() === 'inventory'" (click)="toggleSection('inventory')">
+          <i class="bi bi-box-seam"></i><span class="label">Inventory</span><i class="bi bi-chevron-right section-chevron"></i>
+        </button>
+        @if (expandedSection() === 'inventory') {
+          <a class="nav-item" routerLink="/products" (click)="expandedSection.set('inventory')" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" title="Products">
+            <i class="bi bi-box"></i><span class="label">Products</span>
+          </a>
+        }
+      </nav>
+      <button type="button" class="nav-item logout" title="Logout" (click)="logout()">
+        <i class="bi bi-box-arrow-left"></i><span class="label">Logout</span>
+      </button>
+    </aside>
+
+    <div class="main">
+      <main class="content" [class.products-content]="isProductsPage()"><router-outlet /></main>
+    </div>
+  </div>
+</div>

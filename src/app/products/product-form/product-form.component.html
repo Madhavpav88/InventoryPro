@@ -1,0 +1,90 @@
+<section class="page">
+  <app-breadcrumb [items]="crumbs" />
+  <header class="page-head">
+    <span class="page-icon"><i class="bi" [class]="isEdit ? 'bi-pencil-square' : 'bi-plus-lg'"></i></span>
+    <div>
+      <h1>{{ isEdit ? 'Edit Product' : 'Add New Product' }}</h1>
+      <p>{{ isEdit ? 'Update the details for this product.' : 'Enter the details for the new product.' }}</p>
+    </div>
+  </header>
+
+  @if (loadingProduct()) {
+    <div class="panel panel-pad" role="status">Loading product details...</div>
+  }
+  @if (loadError(); as error) {
+    <div class="panel panel-pad" role="alert">
+      <p>{{ error }}</p>
+      <button type="button" class="btn btn-outline" (click)="retryLoad()">Try again</button>
+    </div>
+  }
+  @if (saveError(); as error) {
+    <div class="auth-error" role="alert">{{ error }}</div>
+  }
+
+  <form class="panel panel-pad" style="max-width: 880px" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <fieldset class="border-0 p-0 m-0" [disabled]="loadingProduct() || loadError() !== null || saving()">
+    <div class="form-grid">
+      <div>
+        <label class="form-label" for="name">Product Name <span class="req">*</span></label>
+        <input id="name" class="form-control" formControlName="name" [class.is-invalid]="showError('name')" />
+        @if (showError('name')) { <div class="field-error">{{ form.controls.name.hasError('required') ? 'Enter a product name.' : 'Use between 2 and 100 characters.' }}</div> }
+      </div>
+
+      <div>
+        <label class="form-label" for="sku">SKU <span class="req">*</span></label>
+        <input id="sku" class="form-control" formControlName="sku" placeholder="e.g. KB-ACC-1033" [class.is-invalid]="showError('sku')" />
+        @if (showError('sku')) {
+          <div class="field-error">
+            @if (form.controls.sku.hasError('required')) { Enter a SKU. }
+            @else if (form.controls.sku.hasError('taken')) { This SKU is already used by another product. }
+            @else { Use letters, numbers and hyphens only (up to 30 characters). }
+          </div>
+        }
+      </div>
+
+      <div>
+        <label class="form-label" for="category">Category <span class="req">*</span></label>
+        <select id="category" class="form-select" formControlName="category" [class.is-invalid]="showError('category')">
+          <option value="" disabled>Select a category</option>
+          @for (c of categories; track c) { <option [value]="c">{{ c }}</option> }
+        </select>
+        @if (showError('category')) { <div class="field-error">Select a category.</div> }
+      </div>
+
+      <div>
+        <label class="form-label" for="price">Price <span class="req">*</span></label>
+        <div class="input-prefix">
+          <span>$</span>
+          <input id="price" type="number" step="0.01" min="0" class="form-control" formControlName="price" [class.is-invalid]="showError('price')" />
+        </div>
+        @if (showError('price')) { <div class="field-error">{{ form.controls.price.hasError('required') ? 'Enter a price.' : 'Enter a price between 0.01 and 1,000,000.' }}</div> }
+      </div>
+
+      <div>
+        <label class="form-label" for="quantity">Quantity <span class="req">*</span></label>
+        <input id="quantity" type="number" step="1" min="0" class="form-control" formControlName="quantity" [class.is-invalid]="showError('quantity')" />
+        @if (showError('quantity')) { <div class="field-error">{{ form.controls.quantity.hasError('required') ? 'Enter the quantity in stock.' : 'Enter a whole number of 0 or more.' }}</div> }
+      </div>
+
+      <div>
+        <label class="form-label" for="minStock">Minimum Stock Level <span class="req">*</span></label>
+        <input id="minStock" type="number" step="1" min="0" class="form-control" formControlName="minStock" [class.is-invalid]="showError('minStock')" />
+        @if (showError('minStock')) { <div class="field-error">Enter a whole number of 0 or more.</div> }
+        @else { <div class="field-hint">Stock at or below this level is shown as Low Stock.</div> }
+      </div>
+
+      <div class="full">
+        <label class="form-label" for="description">Description</label>
+        <textarea id="description" class="form-control" rows="4" formControlName="description" [class.is-invalid]="showError('description')"></textarea>
+        @if (showError('description')) { <div class="field-error">Keep the description under 500 characters.</div> }
+        @else { <div class="field-hint">{{ form.controls.description.value.length }} / 500</div> }
+      </div>
+    </div>
+
+    </fieldset>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" [disabled]="saving() || loadingProduct()"><i class="bi bi-check-lg"></i>{{ saving() ? 'Saving...' : isEdit ? 'Update Product' : 'Save Product' }}</button>
+      <button type="button" class="btn btn-outline" (click)="cancel()">Cancel</button>
+    </div>
+  </form>
+</section>

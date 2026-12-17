@@ -1,0 +1,78 @@
+<section class="page">
+  <header class="page-head">
+    <span class="page-icon"><i class="bi bi-grid-1x2"></i></span>
+    <div>
+      <h1>Dashboard</h1>
+      <p>A snapshot of your inventory.</p>
+    </div>
+  </header>
+
+  <div class="kpis">
+    <div class="panel kpi">
+      <span class="kpi-label">Total products</span>
+      <span class="kpi-value">{{ stats().total | number }}</span>
+      <a routerLink="/products">View all products</a>
+    </div>
+    <div class="panel kpi">
+      <span class="kpi-label">Total units in stock</span>
+      <span class="kpi-value">{{ stats().quantity | number }}</span>
+      <span class="kpi-note">Across all products</span>
+    </div>
+    <div class="panel kpi">
+      <span class="kpi-label">Low-stock products</span>
+      <span class="kpi-value warn">{{ stats().low | number }}</span>
+      <span class="kpi-note">At or below minimum level</span>
+    </div>
+    <div class="panel kpi">
+      <span class="kpi-label">Out of stock</span>
+      <span class="kpi-value bad">{{ stats().out | number }}</span>
+      <span class="kpi-note">Need restocking</span>
+    </div>
+    <div class="panel kpi">
+      <span class="kpi-label">Inventory value</span>
+      <span class="kpi-value">{{ stats().value | currency: 'USD' : 'symbol' : '1.0-0' }}</span>
+      <span class="kpi-note">Price x quantity on hand</span>
+    </div>
+  </div>
+
+  <div class="dash-grid">
+    <div class="panel panel-pad">
+      <h2 class="panel-title">Products by category</h2>
+      <ul class="bars" aria-label="Product count by category">
+        @for (c of categories(); track c.name) {
+          <li>
+            <span class="bar-name">{{ c.name }}</span>
+            <span class="bar-track"><span class="bar-fill" [style.width.%]="c.width"></span></span>
+            <span class="bar-count">{{ c.count }} <small>({{ c.share }}%)</small></span>
+          </li>
+        }
+      </ul>
+    </div>
+
+    <div class="panel panel-pad">
+      <h2 class="panel-title">Recent product activity</h2>
+      <ul class="activity">
+        @if (service.activityLoading()) {
+          <li role="status">Loading recent activity...</li>
+        } @else {
+          @if (service.activityError(); as error) {
+            <li role="alert">
+              <span class="act-text">{{ error }}</span>
+              <button type="button" class="btn-link-plain" (click)="loadActivity()">Try again</button>
+            </li>
+          } @else {
+            @for (a of activity(); track a.id) {
+              <li>
+                <span class="act-icon" [class]="'act-icon ' + a.type"><i class="bi" [class]="icon(a.type)"></i></span>
+                <span class="act-text">{{ a.text }}</span>
+                <time class="act-time" [attr.datetime]="a.at">{{ timeAgo(a.at) }}</time>
+              </li>
+            } @empty {
+              <li class="text-muted">No product activity has been recorded yet.</li>
+            }
+          }
+        }
+      </ul>
+    </div>
+  </div>
+</section>
